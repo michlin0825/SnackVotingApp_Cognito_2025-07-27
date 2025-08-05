@@ -10,6 +10,8 @@ namespace Infrastructure
         public static void Main(string[] args)
         {
             var app = new App();
+            
+            // Use the new L3 Solutions Constructs stack
             new InfrastructureStack(app, "InfrastructureStack", new StackProps
             {
                 // If you don't specify 'env', this stack will be environment-agnostic.
@@ -38,6 +40,7 @@ namespace Infrastructure
 
                 // For more information, see https://docs.aws.amazon.com/cdk/latest/guide/environments.html
             });
+            
             app.Synth();
         }
     }

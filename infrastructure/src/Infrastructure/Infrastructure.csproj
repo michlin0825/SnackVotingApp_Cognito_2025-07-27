@@ -11,6 +11,10 @@
     <!-- CDK Construct Library dependencies -->
     <PackageReference Include="Amazon.CDK.Lib" Version="2.161.1" />
     <PackageReference Include="Constructs" Version="[10.0.0,11.0.0)" />
+    
+    <!-- AWS Solutions Constructs -->
+    <PackageReference Include="AWS.Solutions.Constructs.CognitoToApiGatewayToLambda" Version="2.70.0" />
+    <PackageReference Include="AWS.Solutions.Constructs.LambdaToDynamoDB" Version="2.70.0" />
 
     <!-- jsii Roslyn analyzers (un-comment to obtain compile-time checks for missing required props
     <PackageReference Include="Amazon.Jsii.Analyzers" Version="*" PrivateAssets="all" />

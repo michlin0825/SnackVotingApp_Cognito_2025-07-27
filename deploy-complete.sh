@@ -67,6 +67,9 @@ cd infrastructure
 
 echo "📦 Installing .NET dependencies..."
 dotnet restore > /dev/null
+echo "📦 Installing AWS Solutions Constructs..."
+dotnet add package AWS.Solutions.Constructs.CognitoToApiGatewayToLambda --version 2.70.0 > /dev/null 2>&1 || echo "   (Solutions Constructs already installed)"
+dotnet add package AWS.Solutions.Constructs.LambdaToDynamoDB --version 2.70.0 > /dev/null 2>&1 || echo "   (Solutions Constructs already installed)"
 dotnet build > /dev/null
 
 echo "🚀 Bootstrapping CDK (if needed)..."

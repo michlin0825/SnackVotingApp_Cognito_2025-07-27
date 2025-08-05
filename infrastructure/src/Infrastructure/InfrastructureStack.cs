@@ -1,12 +1,13 @@
 using Amazon.CDK;
-using Amazon.CDK.AWS.APIGateway;
-using Amazon.CDK.AWS.Cognito;
 using Amazon.CDK.AWS.DynamoDB;
-using Amazon.CDK.AWS.IAM;
 using Amazon.CDK.AWS.Lambda;
 using Amazon.CDK.AWS.S3;
+using Amazon.CDK.AWS.Cognito;
+using Amazon.CDK.AWS.APIGateway;
 using Constructs;
 using System.Collections.Generic;
+using AWS.Solutions.Constructs.CognitoToApiGatewayToLambda;
+using AWS.Solutions.Constructs.LambdaToDynamoDB;
 
 namespace Infrastructure
 {
@@ -43,153 +44,157 @@ namespace Infrastructure
             });
 
             // ========================================
-            // 2. DYNAMODB TABLE FOR SNACK DATA
+            // 2. COGNITO + API GATEWAY + LAMBDA (L3 Solutions Construct)
             // ========================================
-            var snacksTable = new Table(this, "SnacksTable", new TableProps
-            {
-                TableName = "SnackVoting-Snacks",
-                BillingMode = BillingMode.PAY_PER_REQUEST, // Cost optimization
-                PartitionKey = new Attribute
+            var cognitoApiLambda = new CognitoToApiGatewayToLambda(this, "SnackVotingApi", 
+                new CognitoToApiGatewayToLambdaProps
                 {
-                    Name = "id",
-                    Type = AttributeType.NUMBER
-                },
-                RemovalPolicy = RemovalPolicy.DESTROY // For development
-            });
+                    // Lambda Configuration
+                    LambdaFunctionProps = new FunctionProps
+                    {
+                        Runtime = Runtime.DOTNET_8,
+                        Architecture = Architecture.ARM_64,
+                        Handler = "SnackVoting::SnackVoting.Functions.SnackHandler::Handler",
+                        Code = Code.FromAsset("../src/lambda-package"),
+                        MemorySize = 512,
+                        Timeout = Duration.Seconds(10),
+                        ReservedConcurrentExecutions = 5, // Cost control
+                        Environment = new Dictionary<string, string>
+                        {
+                            ["CORS_ORIGIN"] = websiteBucket.BucketWebsiteUrl
+                            // DynamoDB table names will be added after table creation
+                        }
+                    },
 
-            // Optional: User votes table to prevent duplicate voting
-            var userVotesTable = new Table(this, "UserVotesTable", new TableProps
-            {
-                TableName = "SnackVoting-UserVotes",
-                BillingMode = BillingMode.PAY_PER_REQUEST,
-                PartitionKey = new Attribute
-                {
-                    Name = "userId",
-                    Type = AttributeType.STRING
-                },
-                SortKey = new Attribute
-                {
-                    Name = "snackId",
-                    Type = AttributeType.NUMBER
-                },
-                RemovalPolicy = RemovalPolicy.DESTROY
-            });
+                    // Cognito User Pool Configuration
+                    CognitoUserPoolProps = new UserPoolProps
+                    {
+                        UserPoolName = "SnackVotingUsers",
+                        SignInAliases = new SignInAliases
+                        {
+                            Email = true
+                        },
+                        SelfSignUpEnabled = true,
+                        Mfa = Mfa.OFF, // Cost optimization
+                        PasswordPolicy = new PasswordPolicy
+                        {
+                            MinLength = 8,
+                            RequireLowercase = false,
+                            RequireUppercase = false,
+                            RequireDigits = false,
+                            RequireSymbols = false
+                        },
+                        UserVerification = new UserVerificationConfig
+                        {
+                            EmailSubject = "Verify your email for Snack Voting!",
+                            EmailBody = "Hello {username}, Your verification code is {####}",
+                            EmailStyle = VerificationEmailStyle.CODE
+                        },
+                        AutoVerify = new AutoVerifiedAttrs
+                        {
+                            Email = true
+                        }
+                    },
+
+                    // Cognito User Pool Client Configuration
+                    CognitoUserPoolClientProps = new UserPoolClientProps
+                    {
+                        GenerateSecret = false, // Required for JavaScript SDK
+                        AuthFlows = new AuthFlow
+                        {
+                            UserSrp = true,
+                            UserPassword = true
+                        }
+                    },
+
+                    // API Gateway Configuration
+                    ApiGatewayProps = new RestApiProps
+                    {
+                        RestApiName = "SnackVotingAPI",
+                        Description = "API for Snack Voting Application",
+                        EndpointConfiguration = new EndpointConfiguration
+                        {
+                            Types = new EndpointType[] { EndpointType.REGIONAL } // Cost optimization
+                        },
+                        DefaultCorsPreflightOptions = new CorsOptions
+                        {
+                            AllowOrigins = new string[] { "*" },
+                            AllowMethods = new string[] { "GET", "POST", "OPTIONS" },
+                            AllowHeaders = new string[] { "Content-Type", "Authorization" }
+                        },
+                        DeployOptions = new StageOptions
+                        {
+                            ThrottlingRateLimit = 100, // Prevent abuse
+                            ThrottlingBurstLimit = 200
+                        }
+                    }
+                });
 
             // ========================================
-            // 3. COGNITO USER POOL FOR AUTHENTICATION
+            // 3. LAMBDA + DYNAMODB TABLES (L3 Solutions Constructs)
             // ========================================
-            var userPool = new UserPool(this, "SnackVotingUserPool", new UserPoolProps
+            
+            // Snacks Table
+            var snacksData = new LambdaToDynamoDB(this, "SnacksData", new LambdaToDynamoDBProps
             {
-                UserPoolName = "SnackVotingUsers",
-                SignInAliases = new SignInAliases
+                ExistingLambdaObj = cognitoApiLambda.LambdaFunction,
+                TableProps = new TableProps
                 {
-                    Email = true
-                },
-                SelfSignUpEnabled = true,
-                Mfa = Mfa.OFF, // Cost optimization
-                PasswordPolicy = new PasswordPolicy
-                {
-                    MinLength = 8,
-                    RequireLowercase = false,
-                    RequireUppercase = false,
-                    RequireDigits = false,
-                    RequireSymbols = false
-                },
-                UserVerification = new UserVerificationConfig
-                {
-                    EmailSubject = "Verify your email for Snack Voting!",
-                    EmailBody = "Hello {username}, Your verification code is {####}",
-                    EmailStyle = VerificationEmailStyle.CODE
-                },
-                AutoVerify = new AutoVerifiedAttrs
-                {
-                    Email = true
+                    TableName = "SnackVoting-Snacks",
+                    BillingMode = BillingMode.PAY_PER_REQUEST, // Cost optimization
+                    PartitionKey = new Attribute
+                    {
+                        Name = "id",
+                        Type = AttributeType.NUMBER
+                    },
+                    RemovalPolicy = RemovalPolicy.DESTROY // For development
                 }
             });
 
-            var userPoolClient = new UserPoolClient(this, "SnackVotingUserPoolClient", new UserPoolClientProps
+            // User Votes Table
+            var userVotesData = new LambdaToDynamoDB(this, "UserVotesData", new LambdaToDynamoDBProps
             {
-                UserPool = userPool,
-                GenerateSecret = false, // Required for JavaScript SDK
-                AuthFlows = new AuthFlow
+                ExistingLambdaObj = cognitoApiLambda.LambdaFunction,
+                TableProps = new TableProps
                 {
-                    UserSrp = true,
-                    UserPassword = true
+                    TableName = "SnackVoting-UserVotes",
+                    BillingMode = BillingMode.PAY_PER_REQUEST,
+                    PartitionKey = new Attribute
+                    {
+                        Name = "userId",
+                        Type = AttributeType.STRING
+                    },
+                    SortKey = new Attribute
+                    {
+                        Name = "snackId",
+                        Type = AttributeType.NUMBER
+                    },
+                    RemovalPolicy = RemovalPolicy.DESTROY
                 }
             });
 
             // ========================================
-            // 4. LAMBDA FUNCTION (SINGLE FUNCTION WITH ROUTING)
+            // 4. UPDATE LAMBDA ENVIRONMENT VARIABLES
             // ========================================
-            var lambdaRole = new Role(this, "SnackVotingLambdaRole", new RoleProps
-            {
-                AssumedBy = new ServicePrincipal("lambda.amazonaws.com"),
-                ManagedPolicies = new IManagedPolicy[]
-                {
-                    ManagedPolicy.FromAwsManagedPolicyName("service-role/AWSLambdaBasicExecutionRole")
-                }
-            });
-
-            // Grant DynamoDB permissions
-            snacksTable.GrantReadWriteData(lambdaRole);
-            userVotesTable.GrantReadWriteData(lambdaRole);
-
-            var snackFunction = new Function(this, "SnackVotingFunction", new FunctionProps
-            {
-                Runtime = Runtime.DOTNET_8, // .NET 8 as specified
-                Architecture = Architecture.ARM_64, // Cost optimization
-                Handler = "SnackVoting::SnackVoting.Functions.SnackHandler::Handler",
-                Code = Code.FromAsset("../src/lambda-package"), // Will be created during build
-                MemorySize = 512, // Start small for cost optimization
-                Timeout = Duration.Seconds(10),
-                Role = lambdaRole,
-                Environment = new Dictionary<string, string>
-                {
-                    ["SNACKS_TABLE_NAME"] = snacksTable.TableName,
-                    ["USER_VOTES_TABLE_NAME"] = userVotesTable.TableName,
-                    ["USER_POOL_ID"] = userPool.UserPoolId,
-                    ["USER_POOL_CLIENT_ID"] = userPoolClient.UserPoolClientId,
-                    ["CORS_ORIGIN"] = websiteBucket.BucketWebsiteUrl
-                },
-                ReservedConcurrentExecutions = 5 // Prevent cost spikes
-            });
+            
+            // Add DynamoDB table names to Lambda environment
+            cognitoApiLambda.LambdaFunction.AddEnvironment("SNACKS_TABLE_NAME", snacksData.DynamoTable.TableName);
+            cognitoApiLambda.LambdaFunction.AddEnvironment("USER_VOTES_TABLE_NAME", userVotesData.DynamoTable.TableName);
+            cognitoApiLambda.LambdaFunction.AddEnvironment("USER_POOL_ID", cognitoApiLambda.UserPool.UserPoolId);
+            cognitoApiLambda.LambdaFunction.AddEnvironment("USER_POOL_CLIENT_ID", cognitoApiLambda.UserPoolClient.UserPoolClientId);
 
             // ========================================
-            // 5. API GATEWAY (REGIONAL FOR COST OPTIMIZATION)
+            // 5. API ROUTES CONFIGURATION
             // ========================================
-            var api = new RestApi(this, "SnackVotingApi", new RestApiProps
-            {
-                RestApiName = "SnackVotingAPI",
-                Description = "API for Snack Voting Application",
-                EndpointConfiguration = new EndpointConfiguration
-                {
-                    Types = new EndpointType[] { EndpointType.REGIONAL } // Cost optimization
-                },
-                DefaultCorsPreflightOptions = new CorsOptions
-                {
-                    AllowOrigins = new string[] { "*" },
-                    AllowMethods = new string[] { "GET", "POST", "OPTIONS" },
-                    AllowHeaders = new string[] { "Content-Type", "Authorization" }
-                },
-                DeployOptions = new StageOptions
-                {
-                    ThrottlingRateLimit = 100, // Prevent abuse
-                    ThrottlingBurstLimit = 200
-                }
-            });
+            
+            // The Solutions Construct creates the basic API structure
+            // We need to add our specific routes
+            var api = cognitoApiLambda.ApiGateway;
+            var lambdaIntegration = new LambdaIntegration(cognitoApiLambda.LambdaFunction);
 
-            // Cognito Authorizer
-            var cognitoAuthorizer = new CognitoUserPoolsAuthorizer(this, "SnackVotingAuthorizer", new CognitoUserPoolsAuthorizerProps
-            {
-                CognitoUserPools = new IUserPool[] { userPool },
-                AuthorizerName = "SnackVotingCognitoAuthorizer"
-            });
-
-            // Lambda integration
-            var lambdaIntegration = new LambdaIntegration(snackFunction);
-
-            // API Routes
-            var snacksResource = api.Root.AddResource("api").AddResource("snacks");
+            // API Routes: /api/snacks
+            var apiResource = api.Root.AddResource("api");
+            var snacksResource = apiResource.AddResource("snacks");
             
             // GET /api/snacks - Public endpoint (no auth required)
             snacksResource.AddMethod("GET", lambdaIntegration);
@@ -198,7 +203,7 @@ namespace Infrastructure
             var voteResource = snacksResource.AddResource("{id}").AddResource("vote");
             voteResource.AddMethod("POST", lambdaIntegration, new MethodOptions
             {
-                Authorizer = cognitoAuthorizer,
+                Authorizer = cognitoApiLambda.CognitoAuthorizer,
                 AuthorizationType = AuthorizationType.COGNITO
             });
 
@@ -219,31 +224,31 @@ namespace Infrastructure
 
             new CfnOutput(this, "ApiGatewayUrl", new CfnOutputProps
             {
-                Value = api.Url,
+                Value = cognitoApiLambda.ApiGateway.Url,
                 Description = "API Gateway endpoint URL"
             });
 
             new CfnOutput(this, "UserPoolId", new CfnOutputProps
             {
-                Value = userPool.UserPoolId,
+                Value = cognitoApiLambda.UserPool.UserPoolId,
                 Description = "Cognito User Pool ID"
             });
 
             new CfnOutput(this, "UserPoolClientId", new CfnOutputProps
             {
-                Value = userPoolClient.UserPoolClientId,
+                Value = cognitoApiLambda.UserPoolClient.UserPoolClientId,
                 Description = "Cognito User Pool Client ID"
             });
 
             new CfnOutput(this, "SnacksTableName", new CfnOutputProps
             {
-                Value = snacksTable.TableName,
+                Value = snacksData.DynamoTable.TableName,
                 Description = "DynamoDB Snacks table name"
             });
 
             new CfnOutput(this, "UserVotesTableName", new CfnOutputProps
             {
-                Value = userVotesTable.TableName,
+                Value = userVotesData.DynamoTable.TableName,
                 Description = "DynamoDB User Votes table name"
             });
 

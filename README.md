@@ -62,6 +62,13 @@ Frontend (S3) ↔ API Gateway ↔ Lambda (.NET 8) ↔ DynamoDB
 - **Atomic operations** for vote counting
 - **Auto-scaling** based on demand
 
+### **Infrastructure (CDK)**
+- **AWS Solutions Constructs (L3)** - High-level patterns with built-in best practices
+- **Cognito + API Gateway + Lambda** - Integrated authentication and API pattern
+- **Lambda + DynamoDB** - Serverless data access pattern
+- **Automatic IAM permissions** - Least privilege security
+- **Cost-optimized configuration** - ARM64 Lambda, on-demand DynamoDB
+
 ### **Authentication (Cognito)**
 - **User Pool** with email sign-in
 - **JWT token validation** with JWKS
