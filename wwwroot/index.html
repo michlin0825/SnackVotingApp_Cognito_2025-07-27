@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Popular Snacks Poll</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="header-content">
+                <h1 class="title">Popular Snacks Poll</h1>
+            </div>
+        </header>
+
+        <div class="subtitle">
+            Choose your favorite snack and vote!
+        </div>
+
+        <div class="snacks-grid" id="snacksGrid">
+            <!-- Snacks will be loaded here -->
+        </div>
+
+        <div class="vote-section">
+            <button id="mainVoteBtn" class="vote-btn" disabled>
+                <i class="fas fa-vote-yea"></i>
+                VOTE
+            </button>
+        </div>
+
+        <div class="results-summary" id="resultsSummary">
+            <h2><i class="fas fa-chart-bar"></i> Current Results</h2>
+            <div id="resultsContainer">
+                <!-- Results will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast notification -->
+    <div id="toast" class="toast"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
