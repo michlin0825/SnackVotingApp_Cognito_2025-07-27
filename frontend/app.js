@@ -1,10 +1,11 @@
-// Configuration - Updated with deployed values
+// Configuration - Replace with your deployed values
+// Copy from config.template.js and update with your CDK outputs
 const CONFIG = {
-    API_BASE_URL: 'https://aqqb1ttwod.execute-api.us-east-1.amazonaws.com/prod',
-    USER_POOL_ID: 'us-east-1_fbGBVT5gs',
-    USER_POOL_CLIENT_ID: '2opsjrb5g74g1253351hifum0h',
-    REGION: 'us-east-1',
-    S3_IMAGES_URL: 'https://snack-voting-website-111735445051-us-east-1.s3.us-east-1.amazonaws.com'
+    API_BASE_URL: 'https://YOUR-API-GATEWAY-ID.execute-api.YOUR-REGION.amazonaws.com/prod',
+    USER_POOL_ID: 'YOUR-REGION_XXXXXXXXX',
+    USER_POOL_CLIENT_ID: 'YOUR-CLIENT-ID',
+    REGION: 'YOUR-REGION',
+    S3_IMAGES_URL: 'https://YOUR-BUCKET-NAME.s3.YOUR-REGION.amazonaws.com'
 };
 
 // Global variables

@@ -121,3 +121,11 @@ aws-credentials.json
 # Deployment files with sensitive info
 DEPLOYMENT_SUCCESS.md
 DEPLOYMENT_SUMMARY.md
+GENERATION_PROMPT.md
+REFACTOR_PROMPT.md
+
+# Files with sensitive URLs/IDs/credentials
+**/config.js
+**/*config*.js
+**/*secret*.json
+**/*credential*.json

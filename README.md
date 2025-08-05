@@ -242,6 +242,12 @@ curl -X POST https://your-api-gateway-url/api/snacks/1/vote \
 - `AWS_REGION` - AWS region for services
 
 ### **Frontend Configuration** (Embedded in app.js)
+⚠️ **IMPORTANT**: The `frontend/app.js` file contains placeholder values. You must:
+1. Copy `frontend/config.template.js` to `frontend/config.js`
+2. Update with your actual CDK deployment outputs
+3. Never commit the actual `config.js` file with real values
+
+Required configuration:
 - Cognito User Pool ID and Client ID
 - API Gateway endpoint URL
 - AWS region configuration
