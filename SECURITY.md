@@ -42,7 +42,7 @@ This repository has been carefully cleaned to ensure **NO sensitive information*
 API_BASE_URL: 'https://YOUR-API-GATEWAY-ID.execute-api.YOUR-REGION.amazonaws.com/prod'
 
 # ❌ WRONG: Never commit real values
-API_BASE_URL: 'https://aqqb1ttwod.execute-api.us-east-1.amazonaws.com/prod'
+API_BASE_URL: 'https://abc123xyz.execute-api.us-east-1.amazonaws.com/prod'
 ```
 
 ## 🔍 **Security Features Implemented**
